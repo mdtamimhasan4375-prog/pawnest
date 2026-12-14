@@ -1,0 +1,137 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Book a Visit — PawNest Pet Care & Veterinary</title><meta name="description" content="Book a PawNest vet, grooming, boarding or training appointment online in under a minute."><link rel="stylesheet" href="style.css"><script src="data.js"></script><script src="app.js"></script>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐾</text></svg>"></head><body>
+<div class="emergency">🚨 24/7 Emergency Hospital — Gulshan · Call <a href="tel:+8801700000111">+880 1700-000111</a> · Open now, walk-ins welcome</div>
+<header><div class="nav"><a class="logo" href="index.html">Paw<span>Nest</span> 🐾</a>
+<button class="burger" id="burger" aria-label="Menu">☰</button>
+<nav id="mainnav"><a href="services.html">Services</a><a href="vets.html">Our Vets</a><a href="plans.html">Wellness Plans</a><a href="shop.html">Shop</a><a href="gallery.html">Gallery</a><a href="journal.html">Journal</a><a href="about.html">About</a><a href="contact.html">Contact</a><a href="login.html" id="accountLink">Sign in</a></nav>
+<a class="iconbtn" href="cart.html" aria-label="Cart" style="display:flex;align-items:center;justify-content:center;text-decoration:none">🛒<span class="cartcount" id="cartCount" style="display:none">0</span></a>
+<button class="iconbtn" id="themeBtn" aria-label="Toggle theme">🌙</button>
+<a class="btn small" href="booking.html">Book a visit</a></div></header>
+
+<section><div class="wrap">
+<div class="eyebrow">Online booking</div><h2>Book a visit</h2>
+<p class="lead">Four quick steps. Free cancellation up to 3 hours before your slot. Code <b>PAW20</b> takes 20% off.</p>
+<div class="formcard wide" style="margin-top:32px">
+<div class="steps"><div class="step on" data-step="1">1 · Service</div><div class="step" data-step="2">2 · Pet & vet</div><div class="step" data-step="3">3 · Date & time</div><div class="step" data-step="4">4 · Confirm</div></div>
+<div id="pane"></div>
+</div></div></section>
+<script>
+var params=new URLSearchParams(location.search);
+var B={step:1,service:params.get("service")||"",vet:params.get("vet")||"",branch:"Gulshan Hospital",petName:"",petType:"Dog",breed:"",age:"",date:"",time:"",addons:[],promo:"",notes:""};
+var ADDONS=[["Nail trim",300],["Ear cleaning",250],["De-shedding treatment",600],["Dental check",400],["Flea & tick dose",550],["Photo report pack",200]];
+var TIMES=["09:00 AM","09:45 AM","10:30 AM","11:15 AM","12:00 PM","02:00 PM","02:45 PM","03:30 PM","04:15 PM","05:00 PM","05:45 PM","06:30 PM","07:15 PM","08:00 PM"];
+function svc(){return App.service(B.service)}
+function totals(){var base=svc()?svc().price:0;
+ var add=B.addons.reduce(function(a,i){return a+ADDONS[i][1]},0);
+ var disc=B.promo.trim().toUpperCase()==="PAW20"?Math.round((base+add)*.2):0;
+ return {base:base,add:add,disc:disc,total:base+add-disc}}
+function summaryHTML(){var t=totals();
+ return '<div class="summary"><div><span>'+(svc()?svc().name:"Service")+'</span><b>'+App.money(t.base)+'</b></div>'+
+ (t.add?'<div><span>Add-ons</span><b>'+App.money(t.add)+'</b></div>':"")+
+ (t.disc?'<div><span>Promo PAW20 (−20%)</span><b>−'+App.money(t.disc)+'</b></div>':"")+
+ '<div class="total"><span>Pay at clinic</span><span>'+App.money(t.total)+'</span></div></div>'}
+function paintSteps(){App.$$(".step").forEach(function(el){el.classList.toggle("on",+el.getAttribute("data-step")<=B.step)})}
+function render(){
+ paintSteps();var pane=document.getElementById("pane");
+ if(B.step===1){
+  pane.innerHTML='<label>Choose a service</label><select id="bService"><option value="">— Select service —</option>'+
+  PN.services.map(function(s){return '<option value="'+s.id+'"'+(s.id===B.service?" selected":"")+'>'+s.name+' · '+App.money(s.price)+' · '+App.dur(s.dur)+'</option>'}).join("")+'</select>'+
+  '<label>Branch</label><select id="bBranch">'+PN.branches.map(function(b){return '<option'+(b===B.branch?" selected":"")+'>'+b+'</option>'}).join("")+'</select>'+
+  (svc()?'<div class="summary"><p>'+svc().desc+'</p></div>':"")+
+  '<p style="margin-top:24px;text-align:right"><button class="btn" id="next1">Continue →</button></p>';
+  document.getElementById("bService").addEventListener("change",function(){B.service=this.value;render()});
+  document.getElementById("bBranch").addEventListener("change",function(){B.branch=this.value});
+  document.getElementById("next1").addEventListener("click",function(){
+   if(!B.service){App.toast("Please choose a service first","error");return}B.step=2;render()});
+ }
+ else if(B.step===2){
+  var pets=App.store("pets")||[];
+  pane.innerHTML=(pets.length?'<label>Your saved pets</label><div class="chips" id="savedPets">'+pets.map(function(p,i){return '<button class="chip" data-pet="'+i+'">🐾 '+p.name+' ('+p.type+')</button>'}).join("")+'</div>':"")+
+  '<label>Pet name *</label><input id="bPet" value="'+B.petName+'" placeholder="e.g. Milo">'+
+  '<div class="addons"><div><label>Species</label><select id="bType">'+["Dog","Cat","Rabbit","Bird","Other"].map(function(t){return '<option'+(t===B.petType?" selected":"")+'>'+t+'</option>'}).join("")+'</select></div>'+
+  '<div><label>Breed</label><input id="bBreed" value="'+B.breed+'" placeholder="e.g. Golden Retriever"></div></div>'+
+  '<label>Age</label><input id="bAge" value="'+B.age+'" placeholder="e.g. 2 years">'+
+  '<label>Preferred vet</label><select id="bVet"><option value="">First available</option>'+
+  PN.vets.map(function(v){return '<option value="'+v.id+'"'+(v.id===B.vet?" selected":"")+'>'+v.name+' — '+v.spec+'</option>'}).join("")+'</select>'+
+  '<label>Anything we should know?</label><textarea id="bNotes" rows="2" placeholder="Symptoms, behaviour, medication…">'+B.notes+'</textarea>'+
+  '<p style="margin-top:24px;display:flex;justify-content:space-between"><button class="btn ghost" id="back2">← Back</button><button class="btn" id="next2">Continue →</button></p>';
+  var sp=document.getElementById("savedPets");
+  if(sp)sp.addEventListener("click",function(e){var b=e.target.closest("[data-pet]");if(!b)return;var p=pets[+b.getAttribute("data-pet")];
+   B.petName=p.name;B.petType=p.type;B.breed=p.breed||"";B.age=p.age||"";render()});
+  document.getElementById("back2").addEventListener("click",function(){save2();B.step=1;render()});
+  document.getElementById("next2").addEventListener("click",function(){save2();
+   if(!B.petName){App.toast("Please tell us your pet's name","error");return}B.step=3;render()});
+  function save2(){B.petName=document.getElementById("bPet").value.trim();B.petType=document.getElementById("bType").value;
+   B.breed=document.getElementById("bBreed").value.trim();B.age=document.getElementById("bAge").value.trim();
+   B.vet=document.getElementById("bVet").value;B.notes=document.getElementById("bNotes").value.trim()}
+ }
+ else if(B.step===3){
+  var today=new Date();var days=[];
+  for(var i=0;i<14;i++){var d=new Date(today.getTime()+i*864e5);days.push(d.toISOString().slice(0,10))}
+  if(!B.date)B.date=days[1];
+  var seed=B.date.split("-").join("")+(B.service||"");
+  var hash=0;for(var j=0;j<seed.length;j++)hash=(hash*31+seed.charCodeAt(j))>>>0;
+  pane.innerHTML='<label>Choose a date</label><div class="slots" id="dates">'+
+  days.map(function(d){return '<button class="slot'+(d===B.date?" on":"")+'" data-date="'+d+'">'+App.fmtDate(d).replace(/ \d{4}$/,"")+'</button>'}).join("")+'</div>'+
+  '<label>Available times — '+App.fmtDate(B.date)+'</label><div class="slots" id="times">'+
+  TIMES.map(function(t,i){var taken=((hash>>i)&1)===1&&i%3===0;
+   return '<button class="slot'+(t===B.time?" on":"")+'" data-time="'+t+'"'+(taken?" disabled":"")+'>'+t+(taken?" · full":"")+'</button>'}).join("")+'</div>'+
+  '<label>Enhance the visit (optional)</label><div class="addons" id="addons">'+
+  ADDONS.map(function(a,i){return '<div class="addon'+(B.addons.indexOf(i)>=0?" on":"")+'" data-addon="'+i+'"><b>'+a[0]+'</b><br><span style="color:var(--mut)">+'+App.money(a[1])+'</span></div>'}).join("")+'</div>'+
+  summaryHTML()+
+  '<p style="margin-top:24px;display:flex;justify-content:space-between"><button class="btn ghost" id="back3">← Back</button><button class="btn" id="next3">Review booking →</button></p>';
+  document.getElementById("dates").addEventListener("click",function(e){var b=e.target.closest("[data-date]");if(!b)return;B.date=b.getAttribute("data-date");B.time="";render()});
+  document.getElementById("times").addEventListener("click",function(e){var b=e.target.closest("[data-time]");if(!b||b.disabled)return;B.time=b.getAttribute("data-time");render()});
+  document.getElementById("addons").addEventListener("click",function(e){var b=e.target.closest("[data-addon]");if(!b)return;var i=+b.getAttribute("data-addon");
+   var k=B.addons.indexOf(i);if(k>=0)B.addons.splice(k,1);else B.addons.push(i);render()});
+  document.getElementById("back3").addEventListener("click",function(){B.step=2;render()});
+  document.getElementById("next3").addEventListener("click",function(){
+   if(!B.time){App.toast("Please pick a time slot","error");return}B.step=4;render()});
+ }
+ else{
+  var v=B.vet?App.vet(B.vet):null;
+  pane.innerHTML='<h3>Review & confirm</h3><div class="summary">'+
+  '<div><span>Service</span><b>'+svc().name+'</b></div>'+
+  '<div><span>Pet</span><b>'+B.petName+' ('+B.petType+(B.breed?", "+B.breed:"")+')</b></div>'+
+  '<div><span>Vet</span><b>'+(v?v.name:"First available")+'</b></div>'+
+  '<div><span>Branch</span><b>'+B.branch+'</b></div>'+
+  '<div><span>When</span><b>'+App.fmtDate(B.date)+' · '+B.time+'</b></div>'+
+  (B.addons.length?'<div><span>Add-ons</span><b>'+B.addons.map(function(i){return ADDONS[i][0]}).join(", ")+'</b></div>':"")+
+  '</div><label>Promo code</label><input id="bPromo" value="'+B.promo+'" placeholder="Try PAW20 for 20% off">'+
+  '<div id="sumWrap">'+summaryHTML()+'</div>'+
+  '<p style="color:var(--mut);font-size:.92rem;margin-top:14px">Pay at the clinic — cash, card or bKash. Free cancellation up to 3 hours before.</p>'+
+  '<p style="margin-top:20px;display:flex;justify-content:space-between"><button class="btn ghost" id="back4">← Back</button><button class="btn" id="confirm">Confirm booking 🐾</button></p>';
+  document.getElementById("bPromo").addEventListener("input",function(){B.promo=this.value;
+   document.getElementById("sumWrap").innerHTML=summaryHTML()});
+  document.getElementById("back4").addEventListener("click",function(){B.step=3;render()});
+  document.getElementById("confirm").addEventListener("click",function(){
+   if(!App.requireUser("booking.html?service="+B.service))return;
+   var t=totals();var ref="PN-"+Math.random().toString(36).slice(2,8).toUpperCase();
+   var bookings=App.store("bookings")||[];
+   bookings.unshift({ref:ref,kind:"visit",name:svc().name,pet:B.petName,petType:B.petType,price:t.total,
+    date:B.date,time:B.time,branch:B.branch,vet:v?v.name:"First available",status:"Confirmed",created:new Date().toISOString()});
+   App.store("bookings",bookings);
+   var pets=App.store("pets")||[];
+   if(!pets.filter(function(p){return p.name.toLowerCase()===B.petName.toLowerCase()}).length){
+    pets.push({name:B.petName,type:B.petType,breed:B.breed,age:B.age,weight:"",notes:B.notes});App.store("pets",pets)}
+   pane.innerHTML='<div class="empty"><div class="big">🎉</div><h3>Booked! See you soon, '+B.petName+'</h3>'+
+   '<p>Reference <b>'+ref+'</b><br>'+svc().name+' · '+App.fmtDate(B.date)+' at '+B.time+'<br>'+B.branch+' · '+(v?v.name:"First available vet")+'<br>Pay at clinic: <b>'+App.money(t.total)+'</b></p>'+
+   '<p style="margin-top:20px"><a class="btn" href="dashboard.html">View in my account</a> <a class="btn ghost" href="services.html">Book another</a></p></div>';
+   App.toast("🎉 Booking "+ref+" confirmed for "+B.petName);
+  });
+ }
+}
+render();
+</script>
+<footer><div class="wrap"><div class="cols">
+<div><a class="logo" href="index.html" style="color:#fff">Paw<span>Nest</span> 🐾</a>
+<p style="margin:14px 0">Dhaka's booking-first pet hospital and care studio. Veterinary care, grooming, boarding, daycare, training and a pet shop — under one calm, cat-friendly roof since 2016.</p>
+<p>★★★★★ 4.9 from 26,800+ reviews</p></div>
+<div><h4>Care</h4><a href="services.html">All services</a><a href="vets.html">Our vets</a><a href="plans.html">Wellness plans</a><a href="booking.html">Book a visit</a><a href="shop.html">Pet shop</a></div>
+<div><h4>Company</h4><a href="about.html">About PawNest</a><a href="gallery.html">Gallery</a><a href="journal.html">Pet journal</a><a href="faq.html">FAQ</a><a href="contact.html">Contact & branches</a></div>
+<div><h4>Stay in the loop</h4><p>Monthly pet-care tips, vaccine reminders and member offers.</p>
+<form data-newsletter style="display:flex;gap:8px;margin-top:14px"><input type="email" placeholder="Your email" aria-label="Email" style="flex:1"><button class="btn small" type="submit">Join</button></form>
+<p style="margin-top:16px">📍 Gulshan · Banani · Dhanmondi · Uttara<br>📞 +880 1700-000111<br>✉️ hello@pawnest.com.bd</p></div>
+</div><div class="base">© 2026 PawNest Pet Care Ltd. All prices include VAT. Emergency hospital open 24 hours, every day.</div></div></footer>
+</body></html>

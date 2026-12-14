@@ -1,0 +1,86 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cart & Checkout — PawNest Pet Care & Veterinary</title><meta name="description" content="Your PawNest cart and checkout with home delivery or branch pickup."><link rel="stylesheet" href="style.css"><script src="data.js"></script><script src="app.js"></script>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐾</text></svg>"></head><body>
+<div class="emergency">🚨 24/7 Emergency Hospital — Gulshan · Call <a href="tel:+8801700000111">+880 1700-000111</a> · Open now, walk-ins welcome</div>
+<header><div class="nav"><a class="logo" href="index.html">Paw<span>Nest</span> 🐾</a>
+<button class="burger" id="burger" aria-label="Menu">☰</button>
+<nav id="mainnav"><a href="services.html">Services</a><a href="vets.html">Our Vets</a><a href="plans.html">Wellness Plans</a><a href="shop.html">Shop</a><a href="gallery.html">Gallery</a><a href="journal.html">Journal</a><a href="about.html">About</a><a href="contact.html">Contact</a><a href="login.html" id="accountLink">Sign in</a></nav>
+<a class="iconbtn" href="cart.html" aria-label="Cart" style="display:flex;align-items:center;justify-content:center;text-decoration:none">🛒<span class="cartcount" id="cartCount" style="display:none">0</span></a>
+<button class="iconbtn" id="themeBtn" aria-label="Toggle theme">🌙</button>
+<a class="btn small" href="booking.html">Book a visit</a></div></header>
+
+<section><div class="wrap">
+<div class="eyebrow">Checkout</div><h2>Your cart</h2>
+<div id="cartArea"></div>
+</div></section>
+<script>
+function render(){
+ var cart=App.cart(),area=document.getElementById("cartArea");
+ if(!cart.length){area.innerHTML='<div class="empty"><div class="big">🛒</div><h3>Your cart is empty</h3><p>Your pet would like a word.</p><p style="margin-top:18px"><a class="btn" href="shop.html">Browse the shop</a></p></div>';return}
+ var sub=0;
+ var rows=cart.map(function(c){var p=App.product(c.id);sub+=p.price*c.qty;
+  return '<tr><td><b>'+p.name+'</b><br><span style="color:var(--mut);font-size:.9rem">'+p.cat+'</span></td><td>'+App.money(p.price)+'</td>'+
+  '<td><span class="qty"><button data-dec="'+p.id+'">−</button><b>'+c.qty+'</b><button data-inc="'+p.id+'">+</button></span></td>'+
+  '<td><b>'+App.money(p.price*c.qty)+'</b></td><td><button class="chip" data-del="'+p.id+'">Remove</button></td></tr>'}).join("");
+ area.innerHTML='<div style="overflow-x:auto"><table><tr><th>Product</th><th>Price</th><th>Qty</th><th>Total</th><th></th></tr>'+rows+'</table></div>'+
+ '<div class="split" style="margin-top:36px;align-items:start"><div class="formcard wide" style="margin:0">'+
+ '<h3>Delivery details</h3><form id="coForm">'+
+ '<label>Full name</label><input id="coName" required placeholder="Your name">'+
+ '<label>Phone</label><input id="coPhone" required placeholder="01XXXXXXXXX">'+
+ '<label>Delivery address</label><textarea id="coAddr" rows="2" required placeholder="House, road, area, Dhaka"></textarea>'+
+ '<label>Fulfilment</label><select id="coShip"><option value="home">Home delivery (same day before 4 PM)</option><option value="pickup">Branch pickup — free</option></select>'+
+ '<label>Promo code</label><input id="coPromo" placeholder="Try PAW20 for 20% off">'+
+ '<button class="btn" type="submit" style="width:100%;margin-top:22px">Place order · Cash on delivery / bKash</button></form></div>'+
+ '<div class="summary" id="sumBox"></div></div>';
+ function paintSum(){
+  var promo=document.getElementById("coPromo").value.trim().toUpperCase()==="PAW20";
+  var ship=document.getElementById("coShip").value==="pickup"||sub>=2000?0:120;
+  var disc=promo?Math.round(sub*.2):0;
+  document.getElementById("sumBox").innerHTML='<h3 style="margin-bottom:8px">Order summary</h3>'+
+  '<div><span>Subtotal</span><b>'+App.money(sub)+'</b></div>'+
+  (disc?'<div><span>Promo PAW20 (−20%)</span><b>−'+App.money(disc)+'</b></div>':"")+
+  '<div><span>Delivery</span><b>'+(ship?App.money(ship):"FREE")+'</b></div>'+
+  '<div class="total"><span>Total</span><span>'+App.money(sub-disc+ship)+'</span></div>'+
+  '<p style="color:var(--mut);font-size:.9rem;margin-top:10px">Free delivery over ৳2,000. Pay cash on delivery or bKash on confirmation.</p>';
+  return {disc:disc,ship:ship,total:sub-disc+ship};
+ }
+ paintSum();
+ document.getElementById("coPromo").addEventListener("input",paintSum);
+ document.getElementById("coShip").addEventListener("change",paintSum);
+ document.getElementById("coForm").addEventListener("submit",function(e){e.preventDefault();
+  if(!App.requireUser("cart.html"))return;
+  var phone=document.getElementById("coPhone").value.trim();
+  if(!/^01[3-9]\d{8}$/.test(phone)){App.toast("Please enter a valid Bangladeshi mobile number (01XXXXXXXXX)","error");return}
+  var s=paintSum();var ref="PN-ORD-"+Math.random().toString(36).slice(2,8).toUpperCase();
+  var orders=App.store("orders")||[];
+  orders.unshift({ref:ref,items:cart.map(function(c){return {name:App.product(c.id).name,qty:c.qty,price:App.product(c.id).price}}),
+   total:s.total,ship:document.getElementById("coShip").value,address:document.getElementById("coAddr").value.trim(),
+   status:"Confirmed — preparing",date:new Date().toISOString().slice(0,10)});
+  App.store("orders",orders);App.store("cart",[]);App.paintCart();
+  area.innerHTML='<div class="empty"><div class="big">🎉</div><h3>Order placed!</h3><p>Reference <b>'+ref+'</b> · Total '+App.money(s.total)+'<br>We will call '+phone+' to confirm shortly.</p><p style="margin-top:18px"><a class="btn" href="dashboard.html">Track in my account</a> <a class="btn ghost" href="shop.html">Keep shopping</a></p></div>';
+  App.toast("🎉 Order "+ref+" confirmed");
+ });
+}
+document.addEventListener("click",function(e){
+ var inc=e.target.closest("[data-inc]"),dec=e.target.closest("[data-dec]"),del=e.target.closest("[data-del]");
+ if(!inc&&!dec&&!del)return;
+ var cart=App.cart();
+ function find(id){return cart.filter(function(x){return x.id===id})[0]}
+ if(inc)find(inc.getAttribute("data-inc")).qty++;
+ if(dec){var it=find(dec.getAttribute("data-dec"));it.qty--;if(it.qty<1)cart=cart.filter(function(x){return x.id!==it.id})}
+ if(del)cart=cart.filter(function(x){return x.id!==del.getAttribute("data-del")});
+ App.store("cart",cart);App.paintCart();render();
+});
+render();
+</script>
+<footer><div class="wrap"><div class="cols">
+<div><a class="logo" href="index.html" style="color:#fff">Paw<span>Nest</span> 🐾</a>
+<p style="margin:14px 0">Dhaka's booking-first pet hospital and care studio. Veterinary care, grooming, boarding, daycare, training and a pet shop — under one calm, cat-friendly roof since 2016.</p>
+<p>★★★★★ 4.9 from 26,800+ reviews</p></div>
+<div><h4>Care</h4><a href="services.html">All services</a><a href="vets.html">Our vets</a><a href="plans.html">Wellness plans</a><a href="booking.html">Book a visit</a><a href="shop.html">Pet shop</a></div>
+<div><h4>Company</h4><a href="about.html">About PawNest</a><a href="gallery.html">Gallery</a><a href="journal.html">Pet journal</a><a href="faq.html">FAQ</a><a href="contact.html">Contact & branches</a></div>
+<div><h4>Stay in the loop</h4><p>Monthly pet-care tips, vaccine reminders and member offers.</p>
+<form data-newsletter style="display:flex;gap:8px;margin-top:14px"><input type="email" placeholder="Your email" aria-label="Email" style="flex:1"><button class="btn small" type="submit">Join</button></form>
+<p style="margin-top:16px">📍 Gulshan · Banani · Dhanmondi · Uttara<br>📞 +880 1700-000111<br>✉️ hello@pawnest.com.bd</p></div>
+</div><div class="base">© 2026 PawNest Pet Care Ltd. All prices include VAT. Emergency hospital open 24 hours, every day.</div></div></footer>
+</body></html>
